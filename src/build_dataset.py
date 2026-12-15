@@ -154,11 +154,17 @@ def old_names(sample: pd.DataFrame) -> list[str]:
         vals = sample.iloc[:, 14:14 + 54].apply(
             lambda c: pd.to_numeric(c.astype(str).str.replace(",", "").str.strip(), errors="coerce")
         ).fillna(0).to_numpy(dtype=float)
-        band_sum, total = vals[:, :53].sum(axis=1), vals[:, 53]
+        # In these files the waiting-list rows leave 'Total' blank and fill 'Total All'.
+        raw = sample.iloc[:, 14:14 + 56].apply(
+            lambda c: pd.to_numeric(c.astype(str).str.replace(",", "").str.strip(), errors="coerce")
+        ).to_numpy(dtype=float)
+        band_sum = np.nan_to_num(raw[:, :53]).sum(axis=1)
+        total = np.where(np.isnan(raw[:, 53]), raw[:, 55], raw[:, 53])
+        total = np.nan_to_num(total)
         has = band_sum > 0
         frac = float(np.isclose(total[has], band_sum[has]).mean()) if has.any() else float("nan")
         if frac >= 0.9:
-            print(f"    headerless layout: known {n}-column layout; Total = sum of bands on {frac:.0%} of rows")
+            print(f"    headerless layout: known {n}-column layout; Total (or Total All) = sum of bands on {frac:.0%} of rows")
             return names
         print(f"    known {n}-column layout does not add up ({frac:.0%}); working it out from the sums")
         try:
@@ -442,6 +448,7 @@ def validate(eng: pd.DataFrame) -> None:
 
 
 def main() -> None:
+    print("build_dataset v12")
     zips = sorted(RAW_DIR.glob("*.zip"))
     if not zips:
         raise SystemExit(f"No zip files in {RAW_DIR}. Run download_rtt.py first.")

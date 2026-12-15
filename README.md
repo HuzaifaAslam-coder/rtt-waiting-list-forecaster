@@ -30,7 +30,8 @@ python src/build_dataset.py             # tidy tables into data/processed
 - **Missing trusts.** When a trust skips a month, its last reported figures are carried forward, which is how NHS England builds its own estimates. Every estimated row is flagged `imputed`. Trusts that stop for good (closed or merged) are not carried forward.
 - **Mergers.** Greater Manchester trusts merged during the period. Old codes are added into the trust that took them over (RW3 and RM2 into MFT, RW6 into NCA), and the dates of each step are flagged in `merger_event`. A GM-wide system series is also built, and mergers do not affect it.
 - **COVID.** Every month is labelled `pre_covid`, `covid` (Mar 2020 to Mar 2022) or `recovery`.
-- **Validation.** The build script compares the England estimates with totals from NHS England's press notices.
+- **Two file layouts.** Files up to November 2017 have a title block, no header row and a status column; their waiting-list rows leave `Total` blank and fill `Total All`. The build script recognises both layouts and checks that the week bands add up to the total in every file.
+- **Validation.** The build script compares the England estimates with totals from NHS England's press notices (8 check points, 2017 to 2026). All fall within 3%; ours run slightly lower because NHS England's estimates for missing trusts use a slightly different method.
 
 ## Outputs
 | File | Contents |
