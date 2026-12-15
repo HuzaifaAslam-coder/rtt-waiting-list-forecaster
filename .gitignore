@@ -1,0 +1,13 @@
+# Raw NHS zips are large; anyone can re-download them with src/download_rtt.py
+data/raw/*
+!data/raw/.gitkeep
+# Big parquet stays local; the small England/GM CSVs are committed
+data/processed/*.parquet
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+*.part
