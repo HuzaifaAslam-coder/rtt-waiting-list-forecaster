@@ -1,0 +1,8 @@
+trust,best model,Naive MAPE %,Drift MAPE %,ETS MAPE %,latest,forecast Oct 2027,change
+Manchester University,Drift,4.96,4.53,4.93,166598,150905,-9.4%
+Northern Care Alliance,Drift,2.72,2.51,2.89,135998,132213,-2.8%
+Stockport,Naive,2.56,4.67,6.2,34072,34072,+0.0%
+Tameside and Glossop Integrated Care,Naive,6.3,7.9,7.29,15881,15881,+0.0%
+"Wrightington, Wigan and Leigh",ETS,5.68,7.43,5.45,45471,45015,-1.0%
+Bolton,Naive,4.83,7.86,6.49,37999,37999,+0.0%
+The Christie,Drift,10.23,10.23,10.89,3366,3707,+10.1%
