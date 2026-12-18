@@ -2,7 +2,7 @@
 
 Forecasting the NHS England elective waiting list (Referral to Treatment, RTT) 12 months ahead, with uncertainty bands, "what if" scenarios and Greater Manchester trust views. Built on 127 months of public NHS England data (April 2016 to October 2026).
 
-**[Live app](https://rtt-waiting-list-forecaster.streamlit.app)** · [Model card](docs/model_card.md) · [Pipeline review](docs/critical-review.md)
+**[Live app](https://rtt-waiting-list-forecaster-nkkkujkhqewmgms5hrfsjm.streamlit.app/)** · [Model card](docs/model_card.md) · [Pipeline review](docs/critical-review.md)
 
 ![England waiting list forecast](reports/figures/11_england_forecast.png)
 
