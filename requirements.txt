@@ -5,6 +5,5 @@ requests>=2.31
 beautifulsoup4>=4.12
 matplotlib>=3.7
 statsmodels>=0.14
-lightgbm>=4.0
-streamlit>=1.30
-jupyter
+streamlit>=1.40
+altair>=5.0

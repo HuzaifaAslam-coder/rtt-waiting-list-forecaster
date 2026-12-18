@@ -1,0 +1,3 @@
+# Everything in requirements.txt plus tools to run the notebooks
+-r requirements.txt
+jupyter

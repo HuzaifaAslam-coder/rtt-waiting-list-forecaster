@@ -1,59 +1,103 @@
-# RTT Waiting List Forecaster
+# NHS Waiting List Forecaster
 
-Forecasting NHS elective waiting lists (Referral to Treatment, RTT) for England and Greater Manchester, using public NHS England data.
+Forecasting the NHS England elective waiting list (Referral to Treatment, RTT) 12 months ahead, with uncertainty bands, "what if" scenarios and Greater Manchester trust views. Built on 127 months of public NHS England data (April 2016 to October 2026).
 
-> Work in progress. Day 1 of 4: data pipeline done (v2, after a critical review — see [docs/critical-review.md](docs/critical-review.md)).
+**[Live app](https://rtt-waiting-list-forecaster.streamlit.app)** · [Model card](docs/model_card.md) · [Pipeline review](docs/critical-review.md)
+
+![England waiting list forecast](reports/figures/11_england_forecast.png)
+
+## Key results
+- **The list is 62% bigger than before COVID:** 4.54m in February 2020, a peak of 7.80m in September 2023, and 7.37m in October 2026. Only **65.8%** wait under 18 weeks, against a 92% standard last met in February 2016.
+- **A hidden flow explains much of it.** Each month some pathways leave the list without being reported as treated (validation, treatment elsewhere, no longer needed). Before COVID that was **6.7% of the list a month**; since 2022 it is about **3.3-3.7%**.
+- **A stock-flow model beat five time-series models** in a 30-origin rolling backtest: **1.34%** mean error over 1-12 months, against 1.97% for a naive forecast and 4.35% for SARIMA.
+- **Forecast:** about **7.83m by October 2027** (80% band 7.67-7.90m), around the 2023 record.
+- **Scenarios:** 5% more treatment activity would mean about **776,000 fewer** pathways in a year, roughly enough to hold the list flat. Moving the removal rate halfway back to pre-COVID would mean about **1.04 million fewer** (illustrative).
 
 ## Why this matters
-More than 7 million treatment pathways are on the NHS waiting list. The constitutional standard says 92% of patients should wait under 18 weeks. England last met it in February 2016. Trusts need to know where their list is heading so they can plan capacity.
+More than 7 million treatment pathways are waiting in England. Planners need to know where the list is heading and which levers move it most. This project shows that **modelling the list through its flows** (referrals in, treatments out, removals out) is both more accurate and more useful than forecasting the total alone.
 
-## Questions
-1. How has the waiting list changed since 2016, and how much is seasonal?
-2. Which Greater Manchester trusts are furthest from the 18-week standard?
-3. What will the list look like over the next 12 months, and how sure can we be?
-4. How much extra activity would it take to bring the list down?
+## What's inside
+| Step | Notebook / script | Output |
+|---|---|---|
+| 1. Data pipeline | `src/download_rtt.py`, `src/build_dataset.py` | Tidy monthly tables, validated against NHS England totals |
+| 2. Exploratory analysis | `notebooks/02_eda.ipynb` | 10 charts and 7 findings |
+| 3. Forecasting | `notebooks/03_forecasting.ipynb` | Backtest of 6 models, forecast with bands, scenarios, GM trusts |
+| 4. App | `app.py` | Interactive forecast, scenario sliders, trust view |
 
-## Data
-- Source: [NHS England RTT waiting times](https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/), monthly "Full CSV data file", April 2016 onwards.
-- Licence: Open Government Licence v3.0.
+## Exploratory findings
+| | |
+|---|---|
+| ![](reports/figures/01_england_waiting_list.png) | ![](reports/figures/02_england_18_week_standard.png) |
+| ![](reports/figures/04_referrals_vs_treatments.png) | ![](reports/figures/05b_implied_removals.png) |
+
+- Year-long waits rose from about **1,800** (February 2020) to **437,324** (March 2021) and are **120,482** now.
+- The list grows most in **April** and falls most in **November**.
+- Worst specialties: **ENT (57% under 18 weeks)**, Gynaecology (60%) and Trauma & Orthopaedics (61%, the largest list at 839,549).
+- In Greater Manchester, **Northern Care Alliance** has the lowest share under 18 weeks (55%), with 135,998 waiting and 5,190 over a year.
+
+## Forecasting method
+Six models were compared using a **rolling-origin backtest**: at every month from April 2024, each model forecast 1-12 months ahead using only the data available then.
+
+| Model | 1 month | 6 months | 12 months | Mean 1-12 |
+|---|---|---|---|---|
+| **Stock-flow** | 0.55% | 1.45% | 2.13% | **1.34%** |
+| Naive | 0.51% | 2.04% | 3.03% | 1.97% |
+| ETS (recovery period) | 0.73% | 2.13% | 2.86% | 1.97% |
+| Average (Drift + ETS + SARIMA) | 0.53% | 2.42% | 5.32% | 2.72% |
+| Drift | 0.57% | 2.78% | 5.50% | 2.94% |
+| SARIMA + COVID term | 0.65% | 3.86% | 8.79% | 4.35% |
+
+![Backtest error by horizon](reports/figures/10_backtest_error_by_horizon.png)
+
+- **Bands** come from the model's real backtest errors, not its own assumptions.
+- **Bias adjustment:** the stock-flow model ran slightly low (−2.3% at 12 months), so the central forecast is corrected by the median error at each horizon.
+
+![Scenarios](reports/figures/12_scenarios.png)
+
+## Data pipeline highlights
+- Handles **two NHS file layouts**. Files to November 2017 have a title block, no header row and a status column, and leave `Total` blank for waiting-list rows.
+- **Missing trusts** are filled by carrying the last value forward (NHS England's method), and every estimate is flagged.
+- **Greater Manchester mergers** (MFT 2017, North Manchester General 2021, Pennine Acute into NCA 2021) are mapped to the current trusts.
+- England totals are **within 3% of 8 published NHS England figures** (2017-2026).
+- The first real run turned up seven issues that mock data could not show. They are documented in [docs/critical-review.md](docs/critical-review.md).
 
 ## How to run
 ```bash
-pip install -r requirements.txt
-python src/download_rtt.py              # monthly zips into data/raw
-python src/download_rtt.py --refresh 3  # later: re-fetch the 3 latest months (NHS revises them)
-python src/build_dataset.py             # tidy tables into data/processed
+pip install -r requirements-dev.txt
+python src/download_rtt.py        # ~127 monthly zips into data/raw (not committed)
+python src/build_dataset.py       # tidy tables into data/processed
+jupyter notebook                  # run notebooks/02_eda.ipynb, then 03_forecasting.ipynb
+streamlit run app.py              # the app
+```
+Monthly update: `python src/download_rtt.py --refresh 3`, then rebuild and re-run.
+
+## Project structure
+```
+├── app.py                     Streamlit app
+├── src/
+│   ├── config.py              settings, GM trusts, mergers, validation figures
+│   ├── download_rtt.py        downloads NHS England monthly files
+│   ├── build_dataset.py       cleans both file layouts into tidy tables
+│   └── models.py              forecasting models (shared by notebook and app)
+├── notebooks/
+│   ├── 02_eda.ipynb
+│   └── 03_forecasting.ipynb
+├── data/processed/            small CSVs used by the app (raw zips not committed)
+├── reports/figures/           all charts
+└── docs/
+    ├── model_card.md
+    └── critical-review.md
 ```
 
-## Method
-- **Waiting list and flows.** The waiting list is a stock: each month it grows with new referrals (clock starts) and shrinks with completed treatment. The pipeline keeps all three, so Day 3 can model the flows, not only the list.
-- **Missing trusts.** When a trust skips a month, its last reported figures are carried forward, which is how NHS England builds its own estimates. Every estimated row is flagged `imputed`. Trusts that stop for good (closed or merged) are not carried forward.
-- **Mergers.** Greater Manchester trusts merged during the period. Old codes are added into the trust that took them over (RW3 and RM2 into MFT, RW6 into NCA), and the dates of each step are flagged in `merger_event`. A GM-wide system series is also built, and mergers do not affect it.
-- **COVID.** Every month is labelled `pre_covid`, `covid` (Mar 2020 to Mar 2022) or `recovery`.
-- **Two file layouts.** Files up to November 2017 have a title block, no header row and a status column; their waiting-list rows leave `Total` blank and fill `Total All`. The build script recognises both layouts and checks that the week bands add up to the total in every file.
-- **Validation.** The build script compares the England estimates with totals from NHS England's press notices (8 check points, 2017 to 2026). All fall within 3%; ours run slightly lower because NHS England's estimates for missing trusts use a slightly different method.
+## Limitations
+- About four years of post-COVID data; forecasts beyond 12 months would be unreliable.
+- Removals are inferred as a balancing figure, not reported directly.
+- Recent England totals include carried-forward figures for trusts that did not report.
+- Community services left RTT reporting in February 2024, and specialty codes were split in 2024.
+- Policy changes (targets, funding, industrial action) are not modelled.
 
-## Outputs
-| File | Contents |
-|---|---|
-| `data/processed/rtt_waiting_provider.parquet` | Waiting list by month, trust and specialty, with week bands |
-| `data/processed/rtt_flows_provider.parquet` | Referrals in and treatments out, same grain |
-| `data/processed/trust_panel.parquet` | All-specialty totals per trust per month, gaps estimated |
-| `data/processed/england_monthly.csv` | England: estimated and reported-only totals, flows, phase |
-| `data/processed/gm_trusts_monthly.csv` | Greater Manchester trusts, merger-adjusted |
-| `data/processed/gm_system_monthly.csv` | Greater Manchester as one system |
-
-## Known limitations
-- North Manchester General moved from Pennine Acute to MFT in April 2021. Before that date its patients count under NCA, so MFT and NCA each show a step in April 2021. The GM system series is not affected.
-- Older files stop at a "52+ weeks" band, so the 65, 78 and 104-week counts are blank for those months.
-- Community services left RTT reporting in February 2024, and specialty codes were split in 2024. Forecasts use all-specialty totals; specialties are used only for description.
-- Carrying the last value forward is a simple estimate. A trust that is missing for a long time gets a flat line.
-
-## Project plan
-- [x] Day 1: download, clean, merger and missing-trust handling
-- [ ] Day 2: exploratory analysis
-- [ ] Day 3: forecasting models, backtesting, activity scenarios
-- [ ] Day 4: Streamlit app, model card, final README
+## Data and licence
+Data: [NHS England RTT waiting times](https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/), Open Government Licence v3.0. Code: MIT License.
 
 ## Author
 Huzaifa Aslam · [LinkedIn](https://linkedin.com/in/huzaifa-aslam-data) · [GitHub](https://github.com/HuzaifaAslam-coder)
